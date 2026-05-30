@@ -1,0 +1,44 @@
+version: "3.9"
+
+services:
+  metrics-alerting:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: yourorg/metrics-alerting:latest
+    container_name: metrics-alerting
+    ports:
+      - "8080:8080"
+    environment:
+      COLLECT_INTERVAL_MS: "1000"   # collect every 1 second
+      SERVICE_NAME: "api-server"
+      LISTEN_ADDR: ":8080"
+      LOG_LEVEL: "info"
+      # Set to "1" to disable a collector type:
+      # NO_SYSTEM_METRICS: "1"
+      # NO_APP_METRICS: "1"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    # Optional: cap resources like a real service would
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 256M
+
+  # ── Standalone collector (writes NDJSON to stdout for debugging) ──────
+  collector-debug:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: yourorg/metrics-alerting:latest
+    container_name: collector-debug
+    profiles: ["debug"]
+    entrypoint: ["metrics-collector", "--interval-ms", "2000", "--duration-secs", "30"]
+    environment:
+      SERVICE_NAME: "debug-service"

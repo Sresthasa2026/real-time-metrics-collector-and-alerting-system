@@ -1,0 +1,10 @@
+github.com/gorilla/mux v1.8.1 h1:TuBL1CH3yM9/2Kfsk8Cr/sHKenRD01DqNByBf6jUFWs=
+github.com/gorilla/mux v1.8.1/go.mod h1:AKf9I4AEqPTmMytcMc0KkNouC66V3BtZ4qD5fmWSiMQ=
+github.com/mattn/go-colorable v0.1.13 h1:8COAmikY5K8zXpxERfcrMn2RRBZ7UGE4bLXxd7L8+ec=
+github.com/mattn/go-colorable v0.1.13/go.mod h1:7S9/ev0klgBDR4GtXTXX8a3vIGJpMovkB8vQcUbaXHg=
+github.com/mattn/go-isatty v0.0.20 h1:xfD0iDuEKnDkl03q4limB+vH+GxLEtL3/0YlinearNk=
+github.com/mattn/go-isatty v0.0.20/go.mod h1:W+V8PltTTMOvKvAeJH7IuucS94S2C6jfK/D7dTCTo3Y=
+github.com/rs/zerolog v1.32.0 h1:keLypqELhFmqLZO1LT659iLzGPoxkr1hkC8dB8/x44Y=
+github.com/rs/zerolog v1.32.0/go.mod h1:YHkrQZ5J4UEbXPv2xlGAXDo5XN45MuYRt8JBTX6AZKg=
+golang.org/x/sys v0.18.0 h1:DBdB3niSjOA/O0blCZBqDefyWNYveAYMNF1Wum0DYQ4=
+golang.org/x/sys v0.18.0/go.mod h1:/VUhepiaJMbbeZIIzcGqYyhAIqIhmfSyP+6FV0l6B8I=

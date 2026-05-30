@@ -1,0 +1,210 @@
+---
+# ── Namespace ─────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: metrics-alerting
+  labels:
+    app.kubernetes.io/name: metrics-alerting
+
+---
+# ── ServiceAccount ────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: metrics-alerting
+  namespace: metrics-alerting
+  labels:
+    app.kubernetes.io/name: metrics-alerting
+
+---
+# ── ConfigMap ─────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: metrics-alerting-config
+  namespace: metrics-alerting
+data:
+  COLLECT_INTERVAL_MS: "1000"
+  SERVICE_NAME: "api-server"
+  LISTEN_ADDR: ":8080"
+  LOG_LEVEL: "info"
+
+---
+# ── Deployment ────────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: metrics-alerting
+  namespace: metrics-alerting
+  labels:
+    app.kubernetes.io/name: metrics-alerting
+    app.kubernetes.io/component: collector-alerter
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: metrics-alerting
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: metrics-alerting
+        app.kubernetes.io/name: metrics-alerting
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/api/v1/metrics"
+    spec:
+      serviceAccountName: metrics-alerting
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      terminationGracePeriodSeconds: 30
+
+      containers:
+        - name: metrics-alerting
+          image: yourorg/metrics-alerting:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: metrics-alerting-config
+          env:
+            - name: HOSTNAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+
+---
+# ── Service ───────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: Service
+metadata:
+  name: metrics-alerting
+  namespace: metrics-alerting
+  labels:
+    app.kubernetes.io/name: metrics-alerting
+spec:
+  selector:
+    app: metrics-alerting
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP
+  type: ClusterIP
+
+---
+# ── NodePort Service (for local/Kind access) ──────────────────────────────────
+apiVersion: v1
+kind: Service
+metadata:
+  name: metrics-alerting-nodeport
+  namespace: metrics-alerting
+spec:
+  selector:
+    app: metrics-alerting
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      nodePort: 30808
+      protocol: TCP
+  type: NodePort
+
+---
+# ── HorizontalPodAutoscaler ───────────────────────────────────────────────────
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: metrics-alerting-hpa
+  namespace: metrics-alerting
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: metrics-alerting
+  minReplicas: 1
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 70
+
+---
+# ── PodDisruptionBudget ───────────────────────────────────────────────────────
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: metrics-alerting-pdb
+  namespace: metrics-alerting
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: metrics-alerting
+
+---
+# ── NetworkPolicy ─────────────────────────────────────────────────────────────
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: metrics-alerting-netpol
+  namespace: metrics-alerting
+spec:
+  podSelector:
+    matchLabels:
+      app: metrics-alerting
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - ports:
+        - port: 8080
+  egress:
+    - {} # Allow all egress (metrics collection needs system access)

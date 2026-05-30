@@ -1,0 +1,111 @@
+# alert-rules.yaml — Sample alert rule configuration
+# These are the built-in rules loaded by the Go alerting engine.
+# In a production system you'd load these from a ConfigMap or etcd.
+
+rules:
+  - id: cpu-high
+    name: "High CPU Usage"
+    metric_name: system.cpu.usage_pct
+    condition: gt
+    threshold: 85
+    for_duration: 30s
+    severity: critical
+    annotations:
+      summary: "CPU usage is critically high"
+      description: "system.cpu.usage_pct exceeded 85% for 30s"
+      runbook: "https://wiki.example.com/runbooks/high-cpu"
+
+  - id: cpu-warm
+    name: "Elevated CPU Usage"
+    metric_name: system.cpu.usage_pct
+    condition: gt
+    threshold: 70
+    for_duration: 60s
+    severity: warning
+    annotations:
+      summary: "CPU usage is elevated above 70%"
+
+  - id: mem-high
+    name: "High Memory Usage"
+    metric_name: system.memory.usage_pct
+    condition: gt
+    threshold: 90
+    for_duration: 20s
+    severity: critical
+    annotations:
+      summary: "Memory usage is critically high"
+
+  - id: mem-warn
+    name: "Elevated Memory Usage"
+    metric_name: system.memory.usage_pct
+    condition: gt
+    threshold: 75
+    for_duration: 60s
+    severity: warning
+
+  - id: disk-warn
+    name: "Disk Usage Warning"
+    metric_name: system.disk.usage_pct
+    condition: gt
+    threshold: 80
+    for_duration: 0s   # immediate
+    severity: warning
+
+  - id: disk-crit
+    name: "Disk Usage Critical"
+    metric_name: system.disk.usage_pct
+    condition: gt
+    threshold: 95
+    for_duration: 0s
+    severity: critical
+
+  - id: http-error-warn
+    name: "HTTP Error Rate Warning"
+    metric_name: app.http.error_rate_pct
+    condition: gt
+    threshold: 5
+    for_duration: 30s
+    severity: warning
+
+  - id: http-error-crit
+    name: "HTTP Error Rate Critical"
+    metric_name: app.http.error_rate_pct
+    condition: gt
+    threshold: 15
+    for_duration: 15s
+    severity: critical
+
+  - id: latency-p99-warn
+    name: "P99 Latency Warning"
+    metric_name: app.http.latency_ms
+    condition: gt
+    threshold: 500
+    for_duration: 30s
+    severity: warning
+    labels:
+      - key: percentile
+        value: p99
+
+  - id: latency-p99-crit
+    name: "P99 Latency Critical"
+    metric_name: app.http.latency_ms
+    condition: gt
+    threshold: 1500
+    for_duration: 15s
+    severity: critical
+
+  - id: low-rps
+    name: "Low Request Rate"
+    metric_name: app.http.requests_per_sec
+    condition: lt
+    threshold: 10
+    for_duration: 30s
+    severity: warning
+
+  - id: db-pool-high
+    name: "DB Pool Saturation"
+    metric_name: app.db.pool_usage_pct
+    condition: gt
+    threshold: 80
+    for_duration: 20s
+    severity: warning
